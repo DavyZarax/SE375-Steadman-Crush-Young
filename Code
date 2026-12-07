@@ -1,1 +1,42 @@
+p <- read.csv(file.choose())
+str(p)
+
+p$Angle <- factor(p$Stop.Angle)
+p$Hook <- factor(p$Hook.Position)
+p$Pin <- factor(p$Tension.Pin)
+
+p$a <- ifelse(p$Stop.Angle == 4, 1, -1)
+p$b <- ifelse(p$Hook.Position == 4, 1, -1)
+p$c <- ifelse(p$Tension.Pin == 4, 1, -1)
+
+model <- aov(Distance ~ Angle * Hook * Pin, data = p)
+summary(model)
+
+par(mfrow = c(2,2), mar = c(4,4,2,1))
+plot(model)
+par(mfrow = c(1,1), mar = c(5,4,4,2))
+
+shaoiro.test(residulas(model))
+bartlett.test(Distance ~ interaction(Angle, Hook, Pin), data = p)
+
+aggregate(Distance ~ Angle + Hook + Pin, data = p, FUN = mean)
+
+with(p,interaction.plot(Hook, Pin, Distance, main = "Hook x Pin"))
+with(p, interaction.plot(Angle, Pin, Distance, main = "Angle x Pin"))
+
+fit <- lm(Distance ~ a * b * c, data = p)
+summary(fit)
+
+coef(fit)
+
+grid <- expand.grid(Stop.Angle = 1:4, Hook.Position = 1:4, Tension.Pin = 1:4)
+grid$a <- (grid$Stop.Angle - 2.5)/ 1.5
+grid$b <- (grid$Hook.Position - 2.5)/ 1.5
+grid$c <- (grid$Tension.Pin - 2.5)/ 1.5
+grid$pred <- predict(fit, newdata = grid)
+grid$miss <- abs(grid$pred - 70)
+
+head(grid[order(grid$miss), ], 5)
+
+
 
